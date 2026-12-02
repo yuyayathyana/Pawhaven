@@ -13,9 +13,26 @@ builder.Services.AddControllersWithViews();
 builder.Services.AddScoped<GoogleCalendarService>();
 builder.Services.AddScoped<BookingAvailabilityService>();
 
-builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseSqlite(
-        builder.Configuration.GetConnectionString("DefaultConnection")));
+if (builder.Environment.IsDevelopment())
+{
+    builder.Services.AddDbContext<ApplicationDbContext>(options =>
+        options.UseSqlite(
+            builder.Configuration.GetConnectionString("DefaultConnection")));
+}
+else
+{
+    var connectionString =
+        builder.Configuration.GetConnectionString("PostgresConnection");
+
+    if (string.IsNullOrWhiteSpace(connectionString))
+    {
+        throw new InvalidOperationException(
+            "PostgreSQL connection string is not configured.");
+    }
+
+    builder.Services.AddDbContext<ApplicationDbContext>(options =>
+        options.UseNpgsql(connectionString));
+}
 
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 {

@@ -45,13 +45,18 @@ namespace Pawhaven.Data
                 .HasForeignKey(b => b.ServiceId)
                 .OnDelete(DeleteBehavior.Restrict);
 
-            builder.Entity<GroomingService>()
-    .Property(s => s.Price)
-    .HasPrecision(10, 2);
+            // Keep appointment times as Philippine local date and time.
+            builder.Entity<Booking>()
+                .Property(b => b.AppointmentDate)
+                .HasColumnType("timestamp without time zone");
 
-builder.Entity<GroomingService>()
-    .Property(s => s.DurationMinutes)
-    .HasDefaultValue(60);
+            builder.Entity<GroomingService>()
+                .Property(s => s.Price)
+                .HasPrecision(10, 2);
+
+            builder.Entity<GroomingService>()
+                .Property(s => s.DurationMinutes)
+                .HasDefaultValue(60);
         }
     }
 }
