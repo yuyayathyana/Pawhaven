@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Pawhaven.Data;
 using Pawhaven.Models;
 using Pawhaven.Services;
+using Npgsql;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -21,17 +22,38 @@ if (builder.Environment.IsDevelopment())
 }
 else
 {
-    var connectionString =
+    var postgresUrl =
         builder.Configuration.GetConnectionString("PostgresConnection");
 
-    if (string.IsNullOrWhiteSpace(connectionString))
+    if (string.IsNullOrWhiteSpace(postgresUrl))
     {
         throw new InvalidOperationException(
             "PostgreSQL connection string is not configured.");
     }
 
+    var uri = new Uri(postgresUrl);
+    var userInfo = Uri.UnescapeDataString(uri.UserInfo);
+    var separator = userInfo.IndexOf(':');
+
+    if (separator < 0)
+    {
+        throw new InvalidOperationException(
+            "Invalid PostgreSQL connection URL.");
+    }
+
+    var npgsqlBuilder = new NpgsqlConnectionStringBuilder
+    {
+        Host = uri.Host,
+        Port = uri.IsDefaultPort ? 5432 : uri.Port,
+        Database = Uri.UnescapeDataString(
+            uri.AbsolutePath.TrimStart('/')),
+        Username = userInfo[..separator],
+        Password = userInfo[(separator + 1)..],
+        SslMode = SslMode.Require
+    };
+
     builder.Services.AddDbContext<ApplicationDbContext>(options =>
-        options.UseNpgsql(connectionString));
+        options.UseNpgsql(npgsqlBuilder.ConnectionString));
 }
 
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
